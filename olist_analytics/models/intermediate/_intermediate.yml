@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: int_order_items_enriched
+    description: >
+      注文明細に、商品カテゴリ・出品者の州・注文の日付とステータス・配送指標を付与したもの。
+      1行＝1注文明細。下流の fct_order_items / mart_daily_sales / mart_seller_performance が共通で参照する。
+    columns:
+      - name: order_item_key
+        description: 'order_id + order_item_id のサロゲートキー。このモデルの粒度を表す。'
+        tests: [unique, not_null]
+
+      - name: order_id
+        description: '注文ヘッダへの参照。'
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+
+      - name: category_name
+        description: '商品カテゴリ（英語）。マスタに無い場合は unknown。'
+        tests: [not_null]
+
+      - name: seller_state
+        description: '出品者の州コード。'
+
+      - name: item_total
+        description: '商品価格 + 送料。'
+        tests: [not_null]
+
+      - name: delivery_days
+        description: '注文から到着までの日数。未配達の場合はNULL。'
+
+      - name: delivery_delay_days
+        description: >
+          配送予定日に対する実績のズレ（日）。マイナスは前倒し、プラスは遅延。
+          未配達の場合はNULL。
+
+  - name: int_order_payments_agg
+    description: >
+      支払データを注文単位に集約したモデル。
+      支払は1注文に複数行あり得るため、そのまま結合すると fan-out が起きる。
+      それを防ぐことがこのモデルの唯一の存在理由。
+    columns:
+      - name: order_id
+        description: 'このモデルの粒度。ユニークであることが設計の前提。'
+        tests: [unique, not_null]
+
+      - name: total_payment
+        description: '注文単位の支払合計。'
+        tests: [not_null]
+
+      - name: payment_count
+        description: '支払方法の行数。2以上なら分割・併用。'
+
+      - name: max_installments
+        description: '分割回数の最大値。'
+
+      - name: payment_types
+        description: "使用された支払方法をカンマ区切りで連結（例: credit_card,voucher）。"

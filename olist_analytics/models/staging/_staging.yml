@@ -1,0 +1,93 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: '注文ヘッダ。1行が1注文を表す。'
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: order_status
+        tests:
+          - accepted_values:
+              values: ['delivered', 'shipped', 'canceled', 'unavailable', 'invoiced', 'processing', 'created', 'approved']
+
+  - name: stg_customers
+    description: '顧客。customer_id は注文ごと、customer_unique_id が個人を表す。'
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: customer_unique_id
+        tests: [not_null]
+
+  - name: stg_order_items
+    description: '注文明細。1行が1商品行を表す。'
+    columns:
+      - name: order_item_key
+        tests: [unique, not_null]
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
+      - name: product_id
+        tests:
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+      - name: seller_id
+        tests:
+          - relationships:
+              to: ref('stg_sellers')
+              field: seller_id
+      - name: item_price
+        tests: [not_null]
+
+  - name: stg_products
+    description: '商品マスタ。カテゴリ名は英語に翻訳済み。'
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+      - name: category_name
+        tests: [not_null]
+
+  - name: stg_sellers
+    description: '出品者マスタ。'
+    columns:
+      - name: seller_id
+        tests: [unique, not_null]
+
+  - name: stg_order_payments
+    description: '支払情報。1注文に複数行あり得る。'
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
+      - name: payment_type
+        tests:
+          - accepted_values:
+              values: ['credit_card', 'boleto', 'voucher', 'debit_card', 'not_defined']
+
+  - name: stg_order_reviews
+    description: 'レビュー。review_id に重複があるため unique は付けていない。'
+    columns:
+      - name: review_id
+        tests: [not_null]
+      - name: order_id
+        tests:
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
+      - name: review_score
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]

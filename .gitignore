@@ -1,0 +1,8 @@
+.venv-snow/
+.venv-dbt/
+data/
+target/
+dbt_packages/
+logs/
+scratch.sql
+.DS_Store

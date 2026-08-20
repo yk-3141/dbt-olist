@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: olist_raw
+    database: OLIST
+    schema: raw
+    tables:
+      - name: customers
+      - name: orders
+      - name: products
+      - name: order_items
+      - name: order_payments
+      - name: order_reviews
+      - name: sellers
+      - name: geolocation
+      - name: category_translation
