@@ -1,0 +1,45 @@
+name: dbt CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./olist_analytics
+
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_PRIVATE_KEY_PATH: /home/runner/.snowflake/rsa_key.p8
+
+    steps:
+      - name: リポジトリを取得
+        uses: actions/checkout@v4
+
+      - name: Pythonをセットアップ
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: dbtをインストール
+        run: pip install "dbt-snowflake<2.0"
+
+      - name: 秘密鍵を配置
+        run: |
+          mkdir -p /home/runner/.snowflake
+          printf '%s' "${{ secrets.SNOWFLAKE_PRIVATE_KEY }}" > /home/runner/.snowflake/rsa_key.p8
+          chmod 600 /home/runner/.snowflake/rsa_key.p8
+
+      - name: 依存パッケージを取得
+        run: dbt deps --profiles-dir ../ci
+
+      - name: 接続確認
+        run: dbt debug --profiles-dir ../ci --target ci
+
+      - name: ビルドとテスト
+        run: dbt build --profiles-dir ../ci --target ci
