@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: '顧客ディメンション。1行=1顧客(customer_id単位)。'
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: order_count
+        tests: [not_null]
+
+  - name: dim_products
+    description: '商品ディメンション。1行=1商品'
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+      - name: category_name
+        tests: [not_null]
+  
+  - name: fct_orders
+    description: >  
+      注文ファクト。1行=1注文。
+      明細・支払い・レビューは全て注文単位に集約済みのため、fan-outしない。
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+             arguments: 
+                to: ref('dim_customers')
+                field: customer_id
+      - name: order_amount
+        tests: [not_null]
