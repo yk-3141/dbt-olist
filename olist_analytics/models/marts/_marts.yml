@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: dim_customers
-    description: '顧客ディメンション。1行=1顧客(customer_id単位)。'
+    description: '顧客ディメンション。1行＝1顧客（customer_id単位）。'
     columns:
       - name: customer_id
         tests: [unique, not_null]
@@ -10,17 +10,17 @@ models:
         tests: [not_null]
 
   - name: dim_products
-    description: '商品ディメンション。1行=1商品'
+    description: '商品ディメンション。1行＝1商品。'
     columns:
       - name: product_id
         tests: [unique, not_null]
       - name: category_name
         tests: [not_null]
-  
+
   - name: fct_orders
-    description: >  
-      注文ファクト。1行=1注文。
-      明細・支払い・レビューは全て注文単位に集約済みのため、fan-outしない。
+    description: >
+      注文ファクト。1行＝1注文。
+      明細・支払・レビューはすべて注文単位に集約済みのため fan-out しない。
     columns:
       - name: order_id
         tests: [unique, not_null]
@@ -28,8 +28,53 @@ models:
         tests:
           - not_null
           - relationships:
-             arguments: 
+              arguments:
                 to: ref('dim_customers')
                 field: customer_id
       - name: order_amount
         tests: [not_null]
+
+  - name: fct_order_items
+    description: >
+      注文明細ファクト。1行＝1注文明細。
+      incrementalで差分マージ。3日分のルックバックで遅延データを取り込む。
+      ロジック変更時は --full-refresh が必要。
+    columns:
+      - name: order_item_key
+        tests: [unique, not_null]
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: item_total
+        tests: [not_null]
+
+  - name: mart_daily_sales
+    description: >
+      Tableau接続用の日次集計。1行＝日付×カテゴリ×出品者の州。
+      order_status = 'delivered' のみを対象とする。
+    columns:
+      - name: purchase_date
+        tests: [not_null]
+      - name: category_name
+        tests: [not_null]
+      - name: revenue
+        tests: [not_null]
+
+  - name: mart_seller_performance
+    description: >
+      出品者別の実績サマリ。1行＝1出品者。
+      配送遅延率から delivery_rating（good / warning / poor）を判定。
+    columns:
+      - name: seller_id
+        tests: [unique, not_null]
+      - name: revenue
+        tests: [not_null]
+      - name: delivery_rating
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['good', 'warning', 'poor']
