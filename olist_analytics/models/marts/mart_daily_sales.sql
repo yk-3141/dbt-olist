@@ -1,3 +1,4 @@
+
 select
     purchase_date,
     category_name,
