@@ -1,0 +1,13 @@
+olist_analytics:
+  target: ci
+  outputs:
+    ci:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: DBT_ROLE
+      warehouse: DBT_WH
+      database: OLIST
+      schema: DBT_CI
+      threads: 4
