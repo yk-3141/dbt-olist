@@ -1,0 +1,51 @@
+name: dbt Prod
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  desplay:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./olist_analytics
+
+    env:
+      SNOWFLAKE_ACCOUNT: ${{secrets.SNOWFLAKE_ACCOUNT}}
+      SNOWFLAKE_USER: ${{secrets.SNOWFLAKE_USER}}
+      SNOWFLAKE_PRUVATE_KEY_PATH: /home/runner/snowflake/rsa_key.p8
+
+    steps: 
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup/python@v5
+        with: 
+          python-version: '3.11'
+
+      - name: dbtをインストール
+        run: pip install "dbt-snowflake<2.0"
+
+      - name: 秘密鍵を確認
+        run: |
+          mkdir -p /home/runner/.snowflake
+          echo "{{secrets.SNOWFLAKE_PRIVATE_KEY_B64}}"
+          chmod 600 /home/runner/smowflake/rsa_key.p8
+
+      - name: 依存パッケージを取得
+        run: dbt build --profiles-dir ../ci --target prod
+      
+      - name: 本番ビルド
+        run: dbt build --profiles-dir ..ci/ --target prod
+
+      - name: manifestを保存
+        uses: actions/upload-artifact@v4
+        with:
+          name: manifest
+          path: olist_analytics/target/manifest.json
+          retention-days: 30
+      
+        
+
+
