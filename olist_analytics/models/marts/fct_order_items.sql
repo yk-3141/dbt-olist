@@ -27,6 +27,8 @@ select
     item_total,
 
     delivery_days,
+    {{ delivery_bucket('delivery_days') }} as delivery_bucket,
+    
     delivery_delay_days
 
 from {{ ref('int_order_items_enriched') }}
