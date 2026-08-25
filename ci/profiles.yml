@@ -9,5 +9,5 @@ olist_analytics:
       role: DBT_ROLE
       warehouse: DBT_WH
       database: OLIST
-      schema: DBT_CI
+      schema: MARTS
       threads: 4
