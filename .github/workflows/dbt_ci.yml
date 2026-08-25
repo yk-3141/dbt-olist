@@ -32,8 +32,12 @@ jobs:
       - name: 秘密鍵を配置
         run: |
           mkdir -p /home/runner/.snowflake
-          printf '%s' "${{ secrets.SNOWFLAKE_PRIVATE_KEY }}" > /home/runner/.snowflake/rsa_key.p8
+          echo "${{ secrets.SNOWflake_PRIVATE_KEY_B64 }}"
           chmod 600 /home/runner/.snowflake/rsa_key.p8
+          echo "--- 形式の確認(鍵の名k三味は出ません) ---"
+          head -1 /home/runner/.snowflake/rsa_key.p8
+          tail -1 /home/runner/.snowflake/rsa_key.p8
+          wc -1 /home/runner/.snowflake/rsa_key.p8 
 
       - name: 依存パッケージを取得
         run: dbt deps --profiles-dir ../ci
