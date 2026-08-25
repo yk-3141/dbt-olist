@@ -50,7 +50,8 @@ models:
                 to: ref('fct_orders')
                 field: order_id
       - name: item_total
-        tests: [not_null]
+        tests: [not_null, positive_value]
+      
 
   - name: mart_daily_sales
     description: >
